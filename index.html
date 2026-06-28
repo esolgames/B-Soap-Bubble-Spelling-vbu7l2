@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Soap Bubble Spelling</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700;800&family=Outfit:wght@400;600;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: #0b1528; /* Deep laundromat navy */
+            color: #f8fafc;
+            touch-action: manipulation;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        .font-terminal {
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        /* --- Retrostyled Washing Machine --- */
+        .washer-chassis {
+            background: linear-gradient(135deg, #334155, #1e293b);
+            border: 6px solid #475569;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.5), inset 0 2px 4px rgba(255,255,255,0.1);
+        }
+
+        .washer-door-ring {
+            border: 12px solid #94a3b8; /* Chrome ring */
+            box-shadow: 0 8px 16px rgba(0,0,0,0.4), inset 0 4px 8px rgba(0,0,0,0.3);
+            background: #020617; /* Dark interior */
+            position: relative;
+            overflow: hidden;
+        }
+
+        .washer-glass {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 40%, rgba(255,255,255,0.05) 60%, rgba(255,255,255,0) 100%);
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        /* Spinning Drum */
+        .washer-drum {
+            position: absolute;
+            inset: 12px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.1s linear;
+            transform-origin: center center;
+            z-index: 10;
+        }
+
+        /* Washing Cycle Spinning Keyframes */
+        @keyframes spinCycle {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(1080deg); }
+        }
+
+        .spinning {
+            animation: spinCycle 1.5s cubic-bezier(0.55, 0.085, 0.68, 0.53) forwards;
+        }
+
+        /* Dynamic water splash layer inside washer */
+        .water-splash {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 35%;
+            background: rgba(14, 165, 233, 0.3); /* sky-500 */
+            border-top: 4px solid rgba(56, 189, 248, 0.6);
+            border-radius: 0 0 120px 120px;
+            z-index: 15;
+            transform-origin: bottom center;
+            transition: height 0.5s ease;
+            pointer-events: none;
+        }
+
+        .washing .water-splash {
+            height: 75%;
+            animation: slosh 0.2s infinite alternate ease-in-out;
+        }
+
+        @keyframes slosh {
+            0% { transform: scaleY(0.9) skewX(-3deg); }
+            100% { transform: scaleY(1.1) skewX(3deg); }
+        }
+
+        /* --- Floating Soap Bubbles --- */
+        .bubble-basin {
+            background: radial-gradient(circle at 50% 100%, #1e1b4b 0%, #030712 100%);
+            box-shadow: inset 0 10px 30px rgba(0,0,0,0.8);
+            position: relative;
+        }
+
+        @keyframes bobble {
+            0%, 100% { transform: translateY(0) rotate(-2deg); }
+            50% { transform: translateY(-10px) rotate(2deg); }
+        }
+
+        .bubble-node-wrapper {
+            animation: bobble 4s ease-in-out infinite;
+            will-change: transform;
+        }
+        .bubble-node-wrapper:nth-child(2n) { animation-delay: -1s; animation-duration: 4.5s; }
+        .bubble-node-wrapper:nth-child(3n) { animation-delay: -2s; animation-duration: 3.8s; }
+        .bubble-node-wrapper:nth-child(5n) { animation-delay: -0.5s; animation-duration: 5s; }
+
+        .soap-bubble {
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.9), rgba(255,255,255,0.3) 20%, rgba(255,255,255,0) 60%),
+                        linear-gradient(135deg, rgba(56, 189, 248, 0.45), rgba(99, 102, 241, 0.35)); /* sky to indigo */
+            border: 2.5px solid rgba(56, 189, 248, 0.6);
+            box-shadow: inset -4px -4px 10px rgba(0,0,0,0.1), 0 8px 15px rgba(0,0,0,0.25);
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        .soap-bubble:active {
+            transform: scale(0.9);
+        }
+
+        /* --- Spell Blanks --- */
+        .letter-blank {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 38px;
+            border-bottom: 3.5px solid #64748b;
+            margin: 0 4px;
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: transparent;
+            transition: all 0.3s;
+            text-transform: uppercase;
+        }
+
+        .letter-blank.filled {
+            border-bottom-color: transparent !important;
+            color: #38bdf8 !important; /* sky-400 */
+            text-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+            animation: letterPop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes letterPop {
+            0% { transform: scale(0.5); }
+            100% { transform: scale(1); }
+        }
+
+        /* --- Animations & Flying Clones --- */
+        .flying-bubble {
+            position: fixed;
+            z-index: 100;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 800;
+            pointer-events: none;
+            transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+            margin: 0 !important;
+        }
+
+        /* Error Shake */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px) rotate(-3deg); }
+            40% { transform: translateX(8px) rotate(3deg); }
+            60% { transform: translateX(-8px) rotate(-3deg); }
+            80% { transform: translateX(8px) rotate(3deg); }
+        }
+        .shake-error {
+            animation: shake 0.4s ease-in-out;
+            border-color: #ef4444 !important; /* red-500 */
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.3), rgba(185, 28, 28, 0.4)) !important;
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.5) !important;
+        }
+
+        /* Starburst particles */
+        .spark {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 50;
+            opacity: 0;
+        }
+        @keyframes burst {
+            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+        }
+
+    </style>
+</head>
+<body class="p-0 sm:p-4 flex items-center justify-center">
+
+    <!-- Mobile Device Container Mockup -->
+    <div class="w-full h-full sm:h-[95vh] sm:max-w-md bg-slate-950 sm:rounded-[2.5rem] sm:border-[8px] sm:border-slate-800 shadow-2xl flex flex-col overflow-hidden relative">
+        
+        <!-- Header -->
+        <header class="bg-slate-900 border-b border-slate-800 px-5 py-4 flex justify-between items-center shrink-0 z-30">
+            <div class="flex items-center gap-2 text-sky-400">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 4a2 2 0 114 0v1a2 2 0 002 2h3a2 2 0 012 2v3a2 2 0 01-2 2h-1a2 2 0 00-2 2v3a2 2 0 01-2 2H5a2 2 0 01-2-2v-3a2 2 0 00-2-2H3a2 2 0 01-2-2V9a2 2 0 012-2h3a2 2 0 002-2V4z"></path></svg>
+                <h1 class="font-display font-bold tracking-wider text-sm uppercase">Bubble Spelling</h1>
+            </div>
+            <div class="bg-slate-800 border border-slate-700 text-sky-300 px-3 py-1 rounded-full text-xs font-bold font-terminal" id="progress-tracker">
+                WASH 1/6
+            </div>
+        </header>
+
+        <!-- Upper Half: The Washing Machine Diorama (35%) -->
+        <section class="h-[38%] bg-slate-900 flex flex-col justify-center items-center p-4 relative shrink-0 z-10 border-b border-slate-950">
+            
+            <div class="washer-chassis rounded-2xl p-4 w-52 h-52 sm:w-56 sm:h-56 flex items-center justify-center relative shadow-inner">
+                <!-- Detergent drawer decoration -->
+                <div class="absolute top-2 left-4 w-12 h-4 bg-slate-700/60 rounded border border-slate-600/40"></div>
+                <!-- Control Dial decoration -->
+                <div class="absolute top-2 right-6 w-5 h-5 bg-slate-700 rounded-full border-2 border-slate-600"></div>
+
+                <!-- Chrome Glass door window -->
+                <div class="washer-door-ring rounded-full w-32 h-32 sm:w-36 sm:h-32 flex items-center justify-center">
+                    
+                    <!-- Viewport containing SVG visuals -->
+                    <div id="washer-drum" class="washer-drum w-28 h-28 flex items-center justify-center overflow-hidden">
+                        <!-- Custom SVGs are dynamically loaded here -->
+                    </div>
+
+                    <!-- The Glass & Reflection overlay -->
+                    <div class="washer-glass"></div>
+                </div>
+            </div>
+
+            <!-- Ground Rack slot -->
+            <div class="h-4 w-full max-w-[220px] bg-slate-950 rounded-b-lg border-t-2 border-slate-800"></div>
+
+        </section>
+
+        <!-- Middle: Dialogue & Spelling Slots -->
+        <section class="bg-slate-950 px-4 py-3 shrink-0 z-20 border-b border-slate-900 flex flex-col gap-2">
+            <!-- Active spelling template slots -->
+            <div id="spelling-slots-container" class="flex justify-center items-center h-12">
+                <!-- Injected dynamically -->
+            </div>
+        </section>
+
+        <!-- Lower Half: Bubble Basin Word Pool -->
+        <section class="flex-1 bubble-basin p-4 flex flex-col justify-end pb-8 relative z-20 overflow-hidden">
+            <p id="instruction-hint" class="text-center text-xs font-bold text-sky-400 uppercase tracking-widest mb-4 animate-pulse relative z-30">
+                Tap soap bubbles to spell the word
+            </p>
+            
+            <div id="bubbles-area" class="flex flex-wrap justify-center gap-4 sm:gap-5 content-center flex-1 max-h-[160px] relative z-20">
+                <!-- Floating letter bubble nodes injected here -->
+            </div>
+
+            <!-- Particles Layer -->
+            <div id="particles-layer" class="absolute inset-0 pointer-events-none z-50"></div>
+        </section>
+
+        <!-- Completion Modal -->
+        <div id="end-overlay" class="absolute inset-0 bg-slate-950/95 z-50 hidden flex-col items-center justify-center p-6 text-center backdrop-blur-sm">
+            <div class="text-7xl mb-6 animate-bounce">🧺✨</div>
+            <h2 class="font-display text-3xl font-bold text-sky-400 mb-2 tracking-wide uppercase">All Cleaned!</h2>
+            <p class="text-slate-400 mb-8 text-sm font-medium leading-relaxed max-w-xs">
+                Excellent job! You successfully popped the letters, spelled the clothing words, and finished the wash.
+            </p>
+            <button onclick="location.reload()" class="w-full max-w-[240px] bg-sky-600 hover:bg-sky-500 text-white font-display font-bold py-4 rounded-2xl shadow-lg active:scale-95 transition-transform tracking-wider uppercase text-sm">
+                Load Next Wash
+            </button>
+        </div>
+
+    </div>
+
+    <!-- --- System Logic --- -->
+    <script>
+        // Custom SVG Graphics matching exact details of Workbook page 70
+        const svgTie = `
+            <svg viewBox="0 0 100 100" class="w-24 h-24 drop-shadow-lg">
+                <ellipse cx="50" cy="20" rx="15" ry="5" fill="none" stroke="#475569" stroke-width="3"/>
+                <polygon points="44,22 56,22 52,32 48,32" fill="#4f46e5" stroke="#3730a3" stroke-width="1.5" />
+                <polygon points="48,32 52,32 56,75 50,85 44,75" fill="#6366f1" stroke="#3730a3" stroke-width="1.5" />
+                <path d="M 46,40 L 53,35" stroke="#818cf8" stroke-width="3" stroke-linecap="round" />
+                <path d="M 45,52 L 55,47" stroke="#818cf8" stroke-width="3" stroke-linecap="round" />
+                <path d="M 45,64 L 55,59" stroke="#818cf8" stroke-width="3" stroke-linecap="round" />
+                <path d="M 46,75 L 54,70" stroke="#818cf8" stroke-width="3" stroke-linecap="round" />
+            </svg>
+        `;
+
+        const svgSweater = `
+            <svg viewBox="0 0 100 100" class="w-24 h-24 drop-shadow-lg">
+                <path d="M 50,20 C 50,15 54,15 54,18 C 54,21 50,23 50,27 M 32,32 L 50,27 L 68,32" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+                <path d="M 32,32 L 68,32 L 68,75 L 32,75 Z" fill="#06b6d4" />
+                <path d="M 32,32 L 18,60 L 24,63 L 32,45 Z" fill="#06b6d4" />
+                <path d="M 68,32 L 82,60 L 76,63 L 68,45 Z" fill="#06b6d4" />
+                <path d="M 40,38 L 40,70 M 50,38 L 50,70 M 60,38 L 60,70" stroke="#0891b2" stroke-width="2" stroke-linecap="round" stroke-dasharray="2,4" />
+                <path d="M 32,72 L 68,72" stroke="#0891b2" stroke-width="3" />
+            </svg>
+        `;
+
+        const svgSkirt = `
+            <svg viewBox="0 0 100 100" class="w-24 h-24 drop-shadow-lg">
+                <!-- Hanger -->
+                <path d="M 50,15 C 50,10 54,10 54,13 C 54,16 50,18 50,22 M 30,27 L 50,22 L 70,27" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+                <!-- Skirt Waistband -->
+                <rect x="35" y="27" width="30" height="6" rx="2" fill="#e11d48" />
+                <!-- Skirt Body -->
+                <path d="M 36,33 L 64,33 L 78,85 L 22,85 Z" fill="#fb7185" />
+                <!-- Pleats -->
+                <line x1="41" y1="33" x2="31" y2="85" stroke="#be123c" stroke-width="2" />
+                <line x1="47" y1="33" x2="41" y2="85" stroke="#be123c" stroke-width="2" />
+                <line x1="53" y1="33" x2="59" y2="85" stroke="#be123c" stroke-width="2" />
+                <line x1="59" y1="33" x2="69" y2="85" stroke="#be123c" stroke-width="2" />
+            </svg>
+        `;
+
+        const svgJacket = `
+            <svg viewBox="0 0 100 100" class="w-24 h-24 drop-shadow-lg">
+                <polygon points="35,28 50,38 65,28 58,22 42,22" fill="#334155" />
+                <path d="M 32,28 L 68,28 L 68,75 L 32,75 Z" fill="#475569" />
+                <path d="M 32,28 L 15,58 L 22,61 L 32,42 Z" fill="#475569" />
+                <path d="M 68,28 L 85,58 L 78,61 L 68,42 Z" fill="#475569" />
+                <line x1="50" y1="28" x2="50" y2="75" stroke="#94a3b8" stroke-width="2" />
+                <line x1="38" y1="50" x2="44" y2="50" stroke="#334155" stroke-width="2" />
+                <line x1="56" y1="50" x2="62" y2="50" stroke="#334155" stroke-width="2" />
+            </svg>
+        `;
+
+        const svgRaincoat = `
+            <svg viewBox="0 0 100 100" class="w-24 h-24 drop-shadow-lg">
+                <!-- Hood -->
+                <path d="M 50,15 C 38,15 35,28 35,35 C 38,35 42,32 50,32 C 58,32 62,35 65,35 C 65,28 62,15 50,15 Z" fill="#eab308" />
+                <path d="M 42,32 C 45,35 55,35 58,32" fill="none" stroke="#ca8a04" stroke-width="2" />
+                <!-- Body -->
+                <path d="M 35,35 L 65,35 L 70,85 L 30,85 Z" fill="#facc15" />
+                <!-- Left Sleeve -->
+                <path d="M 35,35 L 20,65 L 26,68 L 35,48 Z" fill="#facc15" />
+                <!-- Right Sleeve -->
+                <path d="M 65,35 L 80,65 L 74,68 L 65,48 Z" fill="#facc15" />
+                <!-- Buttons/Center Line -->
+                <line x1="50" y1="35" x2="50" y2="85" stroke="#ca8a04" stroke-width="2" />
+                <circle cx="50" cy="45" r="3" fill="#ca8a04" />
+                <circle cx="50" cy="60" r="3" fill="#ca8a04" />
+                <circle cx="50" cy="75" r="3" fill="#ca8a04" />
+                <!-- Pockets -->
+                <rect x="34" y="65" width="10" height="10" rx="1" fill="#ca8a04" />
+                <rect x="56" y="65" width="10" height="10" rx="1" fill="#ca8a04" />
+                <!-- Raindrops -->
+                <path d="M 15,15 C 15,15 13,18 13,20 C 13,21.1 13.9,22 15,22 C 16.1,22 17,21.1 17,20 C 17,18 15,15 15,15 Z" fill="#38bdf8" opacity="0.7" transform="rotate(15 15 15) scale(0.8)" />
+                <path d="M 85,25 C 85,25 83,28 83,30 C 83,31.1 83.9,32 85,32 C 86.1,32 87,31.1 87,30 C 87,28 85,25 85,25 Z" fill="#38bdf8" opacity="0.7" transform="rotate(15 85 25) scale(0.8)" />
+            </svg>
+        `;
+
+        const svgBlouse = `
+            <svg viewBox="0 0 100 100" class="w-24 h-24 drop-shadow-lg">
+                <polygon points="40,24 50,32 60,24 50,20" fill="#db2777" />
+                <path d="M 34,24 L 66,24 L 66,75 L 34,75 Z" fill="#f472b6" />
+                <path d="M 34,24 L 22,36 L 28,40 L 34,32 Z" fill="#f472b6" />
+                <path d="M 66,24 L 78,36 L 72,40 L 66,32 Z" fill="#f472b6" />
+                <circle cx="50" cy="40" r="2" fill="#db2777" />
+                <circle cx="50" cy="52" r="2" fill="#db2777" />
+                <circle cx="50" cy="64" r="2" fill="#db2777" />
+            </svg>
+        `;
+
+        // Sourced from Workbook Page 70 clothing vocabulary focus items
+        const levels = [
+            {
+                word: "tie",
+                graphic: svgTie,
+                template: "T _ _",
+                missing: ["i", "e"],
+                decoys: ["a", "o"]
+            },
+            {
+                word: "sweater",
+                graphic: svgSweater,
+                template: "S W _ _ T _ R",
+                missing: ["e", "a", "e"],
+                decoys: ["i", "o", "u"]
+            },
+            {
+                word: "skirt",
+                graphic: svgSkirt,
+                template: "S K _ _ _",
+                missing: ["i", "r", "t"],
+                decoys: ["e", "l", "a"]
+            },
+            {
+                word: "jacket",
+                graphic: svgJacket,
+                template: "J A C K _ _",
+                missing: ["e", "t"],
+                decoys: ["o", "r"]
+            },
+            {
+                word: "raincoat",
+                graphic: svgRaincoat,
+                template: "R A _ _ C O A T",
+                missing: ["i", "n"],
+                decoys: ["e", "u"]
+            },
+            {
+                word: "blouse",
+                graphic: svgBlouse,
+                template: "B L _ _ S E",
+                missing: ["o", "u"],
+                decoys: ["i", "y"]
+            }
+        ];
+
+        let currentIndex = 0;
+        let typedLength = 0;
+        let activeBlanks = []; // Stores IDs or DOM indices of blanks
+        let isAnimating = false;
+
+        // DOM Elements
+        const progressTracker = document.getElementById('progress-tracker');
+        const washerDrum = document.getElementById('washer-drum');
+        const waterSplash = document.getElementById('water-splash');
+        
+        const spellingSlotsContainer = document.getElementById('spelling-slots-container');
+        const bubblesArea = document.getElementById('bubbles-area');
+        const instructionHint = document.getElementById('instruction-hint');
+        const particlesLayer = document.getElementById('particles-layer');
+        const endOverlay = document.getElementById('end-overlay');
+
+        // Web Audio Context Setup
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        // --- Sound Effects Synthesizers ---
+        function playPopSound() {
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            // Aquatic pop/bubble click
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.05);
+            
+            gain.gain.setValueAtTime(0, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.4, audioCtx.currentTime + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.08);
+            
+            osc.start(audioCtx.currentTime);
+            osc.stop(audioCtx.currentTime + 0.08);
+        }
+
+        function playSplashSound() {
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            // Soggy/wet friction splash
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(70, audioCtx.currentTime + 0.25);
+            
+            gain.gain.setValueAtTime(0, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+            
+            osc.start(audioCtx.currentTime);
+            osc.stop(audioCtx.currentTime + 0.25);
+        }
+
+        function playMotorHum() {
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            // Low washing machine motor whir
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(90, audioCtx.currentTime);
+            osc.frequency.linearRampToValueAtTime(180, audioCtx.currentTime + 1.2);
+            osc.frequency.linearRampToValueAtTime(90, audioCtx.currentTime + 1.5);
+
+            gain.gain.setValueAtTime(0, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.4, audioCtx.currentTime + 0.2);
+            gain.gain.setValueAtTime(0.4, audioCtx.currentTime + 1.2);
+            gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 1.5);
+
+            osc.start(audioCtx.currentTime);
+            osc.stop(audioCtx.currentTime + 1.5);
+        }
+
+        function playLaundryChime() {
+            initAudio();
+            const notes = [523.25, 659.25, 783.99, 1046.50]; // C Major
+            notes.forEach((freq, i) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.type = 'triangle';
+                osc.frequency.value = freq;
+                
+                const startTime = audioCtx.currentTime + (i * 0.1);
+                gain.gain.setValueAtTime(0, startTime);
+                gain.gain.linearRampToValueAtTime(0.3, startTime + 0.05);
+                gain.gain.exponentialRampToValueAtTime(0.01, startTime + 0.4);
+                
+                osc.start(startTime);
+                osc.stop(startTime + 0.4);
+            });
+        }
+
+        // --- Core Flow Logic ---
+
+        function initGame() {
+            // Shuffle levels
+            levels.sort(() => Math.random() - 0.5);
+            loadLevel(currentIndex);
+        }
+
+        function loadLevel(index) {
+            if (index >= levels.length) {
+                showEndScreen();
+                return;
+            }
+
+            const data = levels[index];
+            typedLength = 0;
+            isAnimating = false;
+            activeBlanks = [];
+
+            // UI HUD Update
+            progressTracker.innerText = `WASH ${index + 1}/${levels.length}`;
+            instructionHint.innerText = "Tap soap bubbles to spell the word";
+            instructionHint.classList.replace('text-red-400', 'text-sky-400');
+            
+            // Set Garment Graphic
+            washerDrum.innerHTML = data.graphic;
+
+            // Render spelling slots
+            spellingSlotsContainer.innerHTML = '';
+            let blankIndexCounter = 0;
+            const chars = data.template.split(' ');
+
+            chars.forEach((char) => {
+                if (char === '_') {
+                    const blank = document.createElement('span');
+                    blank.className = 'letter-blank';
+                    blank.id = `blank-${blankIndexCounter}`;
+                    // Store the expected answer key
+                    blank.dataset.answer = data.missing[blankIndexCounter];
+                    
+                    spellingSlotsContainer.appendChild(blank);
+                    activeBlanks.push(blank);
+                    blankIndexCounter++;
+                } else {
+                    const block = document.createElement('span');
+                    block.className = 'letter-blank filled';
+                    block.innerText = char;
+                    spellingSlotsContainer.appendChild(block);
+                }
+            });
+
+            // Populate Bubble Basin Pool
+            bubblesArea.innerHTML = '';
+            
+            // Merge correct keys and distractors
+            const poolTokens = [...data.missing, ...data.decoys].sort(() => Math.random() - 0.5);
+            
+            poolTokens.forEach((char, i) => {
+                const bWrapper = document.createElement('div');
+                bWrapper.className = 'bubble-node-wrapper';
+                
+                const bubble = document.createElement('button');
+                bubble.className = 'soap-bubble rounded-full w-12 h-12 text-xl font-extrabold uppercase text-slate-100 flex items-center justify-center';
+                bubble.innerText = char;
+                bubble.dataset.char = char;
+                bubble.dataset.id = `bubble-${i}`;
+
+                bubble.addEventListener('click', () => handleBubbleTap(bubble, char));
+                
+                bWrapper.appendChild(bubble);
+                bubblesArea.appendChild(bWrapper);
+            });
+        }
+
+        function handleBubbleTap(bubbleEl, char) {
+            if (isAnimating) return;
+            initAudio();
+
+            const data = levels[currentIndex];
+            const expectedChar = data.missing[typedLength];
+
+            if (char === expectedChar) {
+                // CORRECT CHIP CHOSEN
+                executeFlight(bubbleEl, char);
+            } else {
+                // INCORRECT CHIP CHOSEN
+                executeError(bubbleEl);
+            }
+        }
+
+        function executeFlight(bubbleEl, char) {
+            isAnimating = true;
+            playPopSound();
+
+            const bubbleRect = bubbleEl.getBoundingClientRect();
+            const targetBlank = activeBlanks[typedLength];
+            const blankRect = targetBlank.getBoundingClientRect();
+
+            // Hide original bubble node instantly
+            bubbleEl.style.opacity = '0';
+            bubbleEl.style.pointerEvents = 'none';
+
+            // Create Flying Duplicate
+            const clone = document.createElement('div');
+            clone.className = 'flying-bubble soap-bubble text-xl font-extrabold uppercase text-slate-100';
+            clone.innerText = char;
+            clone.style.left = `${bubbleRect.left}px`;
+            clone.style.top = `${bubbleRect.top}px`;
+            clone.style.width = `${bubbleRect.width}px`;
+            clone.style.height = `${bubbleRect.height}px`;
+            
+            document.body.appendChild(clone);
+            void clone.offsetWidth; // force reflow
+
+            // Calculate flight trajectory to active blank
+            const targetX = blankRect.left + (blankRect.width/2) - (bubbleRect.width/2);
+            const targetY = blankRect.top + (blankRect.height/2) - (bubbleRect.height/2);
+
+            clone.style.transform = `translate(${targetX - bubbleRect.left}px, ${targetY - bubbleRect.top}px) scale(0.6)`;
+
+            // Snap on arrival
+            setTimeout(() => {
+                clone.remove();
+                
+                // Complete slot
+                targetBlank.innerText = char;
+                targetBlank.classList.add('filled');
+
+                createParticles(blankRect);
+
+                typedLength++;
+                isAnimating = false;
+
+                // Check level completion
+                if (typedLength === activeBlanks.length) {
+                    triggerSpinCycle();
+                }
+
+            }, 400); // matches flight transition duration
+        }
+
+        function executeError(bubbleEl) {
+            playSplashSound();
+            isAnimating = true;
+
+            bubbleEl.classList.add('shake-error');
+            instructionHint.innerText = "Soggy bubble! Re-analyze spelling path.";
+            instructionHint.classList.replace('text-sky-400', 'text-red-400');
+
+            setTimeout(() => {
+                bubbleEl.classList.remove('shake-error');
+                isAnimating = false;
+            }, 500);
+        }
+
+        function triggerSpinCycle() {
+            isAnimating = true;
+            playMotorHum();
+
+            // Add CSS class to trigger washing/spinning mechanics
+            washerDrum.classList.add('spinning');
+            document.querySelector('.washer-chassis').classList.add('washing');
+
+            setTimeout(() => {
+                // Cycle completes
+                washerDrum.classList.remove('spinning');
+                document.querySelector('.washer-chassis').classList.remove('washing');
+                playLaundryChime();
+
+                setTimeout(() => {
+                    currentIndex++;
+                    loadLevel(currentIndex);
+                }, 800);
+
+            }, 1500); // duration matches spinCycle animation
+        }
+
+        function createParticles(rect) {
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+
+            for (let i = 0; i < 15; i++) {
+                const spark = document.createElement('div');
+                spark.className = 'spark';
+                spark.style.backgroundColor = Math.random() > 0.5 ? '#0ea5e9' : '#38bdf8'; // sky tones
+                spark.style.left = `${cx}px`;
+                spark.style.top = `${cy}px`;
+                
+                const angle = Math.random() * Math.PI * 2;
+                const distance = 40 + Math.random() * 60;
+                const tx = Math.cos(angle) * distance;
+                const ty = Math.sin(angle) * distance;
+                
+                spark.style.setProperty('--tx', `${tx}px`);
+                spark.style.setProperty('--ty', `${ty}px`);
+                
+                spark.style.animation = `burst 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards`;
+                
+                particlesLayer.appendChild(spark);
+                setTimeout(() => spark.remove(), 600);
+            }
+        }
+
+        function showEndScreen() {
+            playLaundryChime();
+            endOverlay.classList.remove('hidden');
+            endOverlay.classList.add('flex');
+        }
+
+        // Boot Setup
+        window.onload = () => {
+            const startBtn = document.createElement('button');
+            startBtn.className = "fixed inset-0 w-full h-full bg-slate-950 z-[100] flex flex-col items-center justify-center text-white font-display text-2xl tracking-widest";
+            startBtn.innerHTML = "<span class='mb-6 text-7xl bg-slate-900 rounded-full p-6 shadow-[0_0_30px_rgba(56,189,248,0.5)]'>🧺</span><span class='bg-sky-600 px-8 py-4 rounded-full shadow-lg'>START WASH CYCLE</span>";
+            startBtn.onclick = () => {
+                startBtn.remove();
+                initAudio();
+                initGame();
+            };
+            document.body.appendChild(startBtn);
+        };
+
+    </script>
+</body>
+</html>
